@@ -238,7 +238,8 @@ class ExperienceSection extends StatelessWidget {
           ...exps.asMap().entries.map((e) {
             final isLast = e.key == exps.length - 1;
             return RevealOnScroll(
-              delay: Duration(milliseconds: e.key * 100),
+              // Each card triggers on its own visibility, so no per-index
+              // delay (it made later cards lag up to 400ms behind).
               slideFrom: const Offset(0.05, 0),
               child: _ExpItem(
                 data: e.value,
@@ -501,29 +502,44 @@ class AppsSection extends StatelessWidget {
               .fadeIn()
               .slideY(begin: 0.3, end: 0),
           const SizedBox(height: 40),
-          Wrap(
-            spacing: 16,
-            runSpacing: 16,
-            children: apps.asMap().entries.map((e) {
-              final color = _accentColors[e.key % _accentColors.length];
-              return RevealOnScroll(
-                delay: Duration(milliseconds: (e.key % 6) * 70),
-                child: SizedBox(
-                  width: _cardWidth(w),
-                  child: _AppCard(data: e.value, accentColor: color),
-                ),
-              );
-            }).toList(),
-          ),
+          // Rows instead of a Wrap so every card in a row gets the same
+          // height and the footers line up.
+          for (var start = 0; start < apps.length; start += _cols(w)) ...[
+            if (start > 0) const SizedBox(height: 16),
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = start;
+                      i < start + _cols(w) && i < apps.length;
+                      i++) ...[
+                    if (i > start) const SizedBox(width: 16),
+                    SizedBox(
+                      width: _cardWidth(w),
+                      child: RevealOnScroll(
+                        delay: Duration(milliseconds: (i - start) * 70),
+                        child: _AppCard(
+                          data: apps[i],
+                          accentColor:
+                              _accentColors[i % _accentColors.length],
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );
   }
 
+  int _cols(double w) => w > 1100 ? 3 : (w > 700 ? 2 : 1);
+
   double _cardWidth(double w) {
-    if (w > 1100) return (w * 0.88 - 32) / 3;
-    if (w > 700) return (w * 0.88 - 16) / 2;
-    return w * 0.88;
+    final cols = _cols(w);
+    return (w * 0.88 - 16 * (cols - 1)) / cols;
   }
 }
 
@@ -589,11 +605,13 @@ class _AppCardState extends State<_AppCard> {
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
           children: [
-            // Top colour bar on hover
-            if (_hovered)
-              Container(
+            // Top colour bar on hover. Always laid out (just faded) so
+            // hovering doesn't change the card's height.
+            AnimatedOpacity(
+              duration: const Duration(milliseconds: 200),
+              opacity: _hovered ? 1 : 0,
+              child: Container(
                 height: 2,
                 margin: const EdgeInsets.only(bottom: 16),
                 decoration: BoxDecoration(
@@ -603,23 +621,26 @@ class _AppCardState extends State<_AppCard> {
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
+            ),
             // Icon + live badge
             Row(
               children: [
                 Container(
                   width: 46,
                   height: 46,
+                  clipBehavior: Clip.antiAlias,
                   decoration: BoxDecoration(
                     color: widget.accentColor.withOpacity(0.1),
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(color: AppTheme.border),
                   ),
-                  child: Center(
-                    child: Text(
-                      widget.data['icon'] ?? '',
-                      style: const TextStyle(fontSize: 22),
-                    ),
-                  ),
+                  child: widget.data['iconAsset'] != null
+                      ? Image.asset(
+                          widget.data['iconAsset'] as String,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => _emojiIcon(),
+                        )
+                      : _emojiIcon(),
                 ),
                 const Spacer(),
                 Container(
@@ -669,6 +690,8 @@ class _AppCardState extends State<_AppCard> {
                 height: 1.6,
               ),
             ),
+            // Pushes the footer to the bottom so footers align across a row.
+            const Spacer(),
             const SizedBox(height: 14),
             const Divider(color: AppTheme.border, height: 1),
             const SizedBox(height: 12),
@@ -713,6 +736,13 @@ class _AppCardState extends State<_AppCard> {
       ),
     );
   }
+
+  Widget _emojiIcon() => Center(
+        child: Text(
+          widget.data['icon'] ?? '',
+          style: const TextStyle(fontSize: 22),
+        ),
+      );
 }
 
 class _PlayStoreButton extends StatefulWidget {
@@ -1282,14 +1312,54 @@ class _PhoneShowcaseSectionState extends State<PhoneShowcaseSection>
   late AnimationController _autoCtrl;
   int _currentPage = 0;
 
-  static const _kCount = 5;
-  static const _kColors = [
-    Color(0xFF00D4FF),
-    Color(0xFF00FF88),
-    Color(0xFFFFAA00),
-    Color(0xFFFF4488),
-    Color(0xFFAA44FF),
+  // All screenshots are bundled locally: the Play Store CDN links we used to
+  // hotlink expired (HTTP 400) and left the phone screen blank.
+  static const _kSlides = [
+    (
+      name: 'Capricorn Customer',
+      color: Color(0xFF00D4FF),
+      shots: [
+        'assets/screenshots/capricorn_1.webp',
+        'assets/screenshots/capricorn_2.webp',
+        'assets/screenshots/capricorn_3.webp',
+      ],
+    ),
+    (
+      name: 'eSign.Digital',
+      color: Color(0xFF00FF88),
+      shots: ['assets/screenshots/esign.webp'],
+    ),
+    (
+      name: 'AuthTech Authenticator',
+      color: Color(0xFFFFAA00),
+      shots: ['assets/screenshots/authtech.webp'],
+    ),
+    (
+      name: 'Locker.Digital',
+      color: Color(0xFFFF4488),
+      shots: ['assets/screenshots/locker.webp'],
+    ),
   ];
+  static final _kCount = _kSlides.length;
+  static final _kColors = [for (final s in _kSlides) s.color];
+
+  bool _precached = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Decode every screenshot up front so slide/screenshot changes never
+    // flash an empty screen.
+    if (!_precached) {
+      _precached = true;
+      for (final s in _kSlides) {
+        for (final path in s.shots) {
+          precacheImage(AssetImage(path), context);
+        }
+      }
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -1471,54 +1541,11 @@ class _PhoneShowcaseSectionState extends State<PhoneShowcaseSection>
                         onPageChanged: (i) =>
                             setState(() => _currentPage = i),
                         itemCount: _kCount,
-                        itemBuilder: (_, i) {
-                          switch (i) {
-                            case 0:
-                              return _AppScreenshots(
-                                urls: const [
-                                  'https://play-lh.googleusercontent.com/9XU57CnFJb02HJbK56KDZ_NpuuuFF6KIMUWo-5919NSjkpLaUWX977ookuYjgXNGjA=h800',
-                                  'https://play-lh.googleusercontent.com/GLO2btj4Qxd2daHsuMgpAuMadrlttUp-R5NXcn9g9wv4akquNlkJaJ1MFVrgk6TTmbw=h800',
-                                  'https://play-lh.googleusercontent.com/hxNFfO2i7MwdJX3JKs3lieY362vq84aULepcngo4pHbZ9wdCDJ099MXIEXiKiAcCG2s=h800',
-                                ],
-                                color: const Color(0xFF00D4FF),
-                                name: 'Capricorn Customer',
-                              );
-                            case 1:
-                              return _AppScreenshots(
-                                urls: const [
-                                  'assets/screenshots/esign.webp',
-                                ],
-                                color: const Color(0xFF00FF88),
-                                name: 'eSign.Digital',
-                              );
-                            case 2:
-                              return _AppScreenshots(
-                                urls: const [
-                                  'assets/screenshots/authtech.webp',
-                                ],
-                                color: const Color(0xFFFFAA00),
-                                name: 'AuthTech Authenticator',
-                              );
-                            case 3:
-                              return _AppScreenshots(
-                                urls: const [
-                                  'assets/screenshots/locker.webp',
-                                ],
-                                color: const Color(0xFFFF4488),
-                                name: 'Locker.Digital',
-                              );
-                            default:
-                              return _AppScreenshots(
-                                urls: const [
-                                  'https://play-lh.googleusercontent.com/egsmYkl_-fc3PbzWitrE6-gN3UaBjlCyFKk0mqG8dvZPcOCvJ2BfCw1ttqxZ2J0XGGA=h800',
-                                  'https://play-lh.googleusercontent.com/oi7N-bF-UakMXS4l0SGsiUyk0yWLC5P7Qq3yWH2tGEUIq24uUppFM4kfFSMRkgWqyoSs=h800',
-                                  'https://play-lh.googleusercontent.com/ULudPXAESIlBUcvNX9nCu2EwVuUGw0nAwNlGc09T13lWan0ETTXOCescsMqLvS-uVq1uV_=h800',
-                                ],
-                                color: const Color(0xFFAA44FF),
-                                name: 'Capricorn DSC Channel',
-                              );
-                          }
-                        },
+                        itemBuilder: (_, i) => _AppScreenshots(
+                          urls: _kSlides[i].shots,
+                          color: _kSlides[i].color,
+                          name: _kSlides[i].name,
+                        ),
                       ),
                     ),
                     // Home bar

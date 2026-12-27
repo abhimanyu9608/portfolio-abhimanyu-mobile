@@ -100,7 +100,7 @@ class RevealOnScroll extends StatefulWidget {
     super.key,
     required this.child,
     this.delay = Duration.zero,
-    this.slideFrom = const Offset(0, 0.12),
+    this.slideFrom = const Offset(0, 0.06),
   });
 
   @override
@@ -118,7 +118,7 @@ class _RevealOnScrollState extends State<RevealOnScroll>
   void initState() {
     super.initState();
     _ctrl = AnimationController(
-        vsync: this, duration: const Duration(milliseconds: 600));
+        vsync: this, duration: const Duration(milliseconds: 450));
     _opacity = CurvedAnimation(parent: _ctrl, curve: Curves.easeOut);
     _slide = Tween<Offset>(begin: widget.slideFrom, end: Offset.zero)
         .animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeOut));
@@ -135,7 +135,9 @@ class _RevealOnScrollState extends State<RevealOnScroll>
     return VisibilityDetector(
       key: Key('reveal_${widget.hashCode}'),
       onVisibilityChanged: (info) {
-        if (info.visibleFraction > 0.08 && !_triggered) {
+        // Start as soon as any pixel is on screen, so tall widgets don't
+        // stay invisible until 8% of them has scrolled in.
+        if (info.visibleFraction > 0 && !_triggered) {
           _triggered = true;
           Future.delayed(widget.delay, () {
             if (mounted) _ctrl.forward();
