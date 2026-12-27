@@ -157,11 +157,17 @@ class GlowButton extends StatefulWidget {
   final VoidCallback? onTap;
   final bool primary;
 
+  /// Material icon shown before the label. Use this instead of putting a
+  /// symbol like ✉ in [label]: those need a fallback font that loads late
+  /// and briefly renders as an empty box.
+  final IconData? icon;
+
   const GlowButton({
     super.key,
     required this.label,
     this.onTap,
     this.primary = true,
+    this.icon,
   });
 
   @override
@@ -170,6 +176,10 @@ class GlowButton extends StatefulWidget {
 
 class _GlowButtonState extends State<GlowButton> {
   bool _hovered = false;
+
+  Color get _fg => widget.primary
+      ? AppTheme.bg
+      : (_hovered ? AppTheme.accent : AppTheme.textPrimary);
 
   @override
   Widget build(BuildContext context) {
@@ -203,16 +213,24 @@ class _GlowButtonState extends State<GlowButton> {
           ),
           child: Transform.translate(
             offset: Offset(0, _hovered ? -2 : 0),
-            child: Text(
-              widget.label,
-              style: GoogleFonts.jetBrainsMono(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: widget.primary
-                    ? AppTheme.bg
-                    : (_hovered ? AppTheme.accent : AppTheme.textPrimary),
-                letterSpacing: 0.1,
-              ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (widget.icon != null) ...[
+                  Icon(widget.icon, size: 15, color: _fg),
+                  const SizedBox(width: 8),
+                ],
+                Text(
+                  widget.label,
+                  style: GoogleFonts.jetBrainsMono(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: _fg,
+                    letterSpacing: 0.1,
+                  ),
+                ),
+              ],
             ),
           ),
         ),

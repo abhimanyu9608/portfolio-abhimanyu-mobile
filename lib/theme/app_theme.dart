@@ -299,15 +299,7 @@ class AppData {
       'school': 'ITS Engineering College, Greater Noida',
       'score': '68.66%',
     },
-    {
-      'degree': 'Class XII',
-      'school': 'A.N. College, Patna',
-      'score': '69%',
-    },
-    {
-      'degree': 'Class X',
-      'school': 'Bal Vidya Niketan, Patna',
-      'score': '8.2 CGPA',
-    },
+    // School (Class X / XII) entries removed on purpose: with 8+ years of
+    // experience, listing only the degree reads more senior.
   ];
 }

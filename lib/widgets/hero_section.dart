@@ -212,7 +212,8 @@ class _HeroSectionState extends State<HeroSection>
                   trigger: _statsVisible),
               const SizedBox(width: 36),
               _StaticStat(
-                  value: '4.4★',
+                  value: '4.4',
+                  icon: Icons.star_rounded,
                   label: 'Rating',
                   color: AppTheme.pink,
                   trigger: _statsVisible),
@@ -227,12 +228,14 @@ class _HeroSectionState extends State<HeroSection>
           runSpacing: 12,
           children: [
             GlowButton(
-              label: '✉  Get In Touch',
+              icon: Icons.mail_outline_rounded,
+              label: 'Get In Touch',
               onTap: () =>
                   launchUrl(Uri.parse('mailto:${AppData.email}')),
             ),
             GlowButton(
-              label: '↗  LinkedIn',
+              icon: Icons.north_east_rounded,
+              label: 'LinkedIn',
               primary: false,
               onTap: () => launchUrl(Uri.parse(AppData.linkedin)),
             ),
@@ -561,11 +564,16 @@ class _StaticStat extends StatelessWidget {
   final Color color;
   final bool trigger;
 
+  /// Optional icon after the value (e.g. a star), drawn as a Material icon
+  /// so it never flashes as an empty box while fonts load.
+  final IconData? icon;
+
   const _StaticStat(
       {required this.value,
       required this.label,
       required this.color,
-      required this.trigger});
+      required this.trigger,
+      this.icon});
 
   @override
   Widget build(BuildContext context) {
@@ -575,13 +583,19 @@ class _StaticStat extends StatelessWidget {
         AnimatedOpacity(
           opacity: trigger ? 1.0 : 0.0,
           duration: const Duration(milliseconds: 800),
-          child: Text(
-            value,
-            style: GoogleFonts.jetBrainsMono(
-                fontSize: 28,
-                fontWeight: FontWeight.w700,
-                color: color,
-                height: 1),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                value,
+                style: GoogleFonts.jetBrainsMono(
+                    fontSize: 28,
+                    fontWeight: FontWeight.w700,
+                    color: color,
+                    height: 1),
+              ),
+              if (icon != null) Icon(icon, size: 28, color: color),
+            ],
           ),
         ),
         const SizedBox(height: 4),

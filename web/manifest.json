@@ -1,0 +1,13 @@
+{
+  "name": "Abhimanyu Kumar — Flutter & Android Developer",
+  "short_name": "AK.dev",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#060610",
+  "theme_color": "#060610",
+  "description": "Portfolio of Abhimanyu Kumar, Senior Flutter & Android Developer.",
+  "icons": [
+    { "src": "icons/Icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/Icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

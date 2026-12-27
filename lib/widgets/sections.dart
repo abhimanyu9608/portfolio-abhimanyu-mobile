@@ -866,7 +866,10 @@ class EducationSection extends StatelessWidget {
   }
 
   double _cardWidth(double w) {
-    if (w > 900) return (w * 0.88 - 32) / 3;
+    // With a single entry, a half-width card looks intentional; a third-width
+    // one looked like something was missing.
+    final cols = AppData.education.length == 1 ? 2 : 3;
+    if (w > 900) return (w * 0.88 - 16 * (cols - 1)) / cols;
     if (w > 600) return (w * 0.88 - 16) / 2;
     return w * 0.88;
   }
@@ -991,13 +994,13 @@ class ContactSection extends StatelessWidget {
         ).animate().fadeIn(delay: 200.ms),
         const SizedBox(height: 32),
         _ContactLink(
-          icon: '\u2709',
+          iconData: Icons.mail_outline_rounded,
           label: 'abhik9608@gmail.com',
           url: 'mailto:abhik9608@gmail.com',
           copyValue: 'abhik9608@gmail.com',
         ).animate(delay: 300.ms).fadeIn().slideX(begin: -0.1, end: 0),
         _ContactLink(
-          icon: '\u260e',
+          iconData: Icons.phone_outlined,
           label: '+91 8766389395',
           url: 'tel:+918766389395',
           copyValue: '+91 8766389395',
@@ -1008,7 +1011,7 @@ class ContactSection extends StatelessWidget {
           url: 'https://linkedin.com/in/abhimanyu-kumar-1768bb110',
         ).animate(delay: 460.ms).fadeIn().slideX(begin: -0.1, end: 0),
         _ContactLink(
-          icon: '\u{1F4CD}',
+          iconData: Icons.location_on_outlined,
           label: 'Noida, Uttar Pradesh, India',
           url: '',
         ).animate(delay: 540.ms).fadeIn().slideX(begin: -0.1, end: 0),
@@ -1097,7 +1100,8 @@ class ContactSection extends StatelessWidget {
           SizedBox(
             width: double.infinity,
             child: GlowButton(
-              label: '\u2709  Send a Message',
+              icon: Icons.mail_outline_rounded,
+              label: 'Send a Message',
               onTap: () => launchUrl(Uri.parse('mailto:abhik9608@gmail.com')),
             ),
           ),
@@ -1108,13 +1112,21 @@ class ContactSection extends StatelessWidget {
 }
 
 class _ContactLink extends StatefulWidget {
-  final String icon, label, url;
+  final String label, url;
+
+  /// Short text badge (e.g. "in"). Ignored when [iconData] is set.
+  final String icon;
+
+  /// Material icon for the badge; preferred over symbol characters, which
+  /// render as empty boxes until a fallback font loads.
+  final IconData? iconData;
 
   /// When set, shows a "copy" button that puts this value on the clipboard
   /// (for visitors without a mail/phone app set up).
   final String? copyValue;
   const _ContactLink({
-    required this.icon,
+    this.icon = '',
+    this.iconData,
     required this.label,
     required this.url,
     this.copyValue,
@@ -1724,13 +1736,16 @@ class _ContactLinkState extends State<_ContactLink> {
                     border: Border.all(color: AppTheme.border),
                   ),
                   child: Center(
-                    child: Text(
-                      widget.icon,
-                      style: GoogleFonts.jetBrainsMono(
-                        fontSize: 12,
-                        color: AppTheme.accent,
-                      ),
-                    ),
+                    child: widget.iconData != null
+                        ? Icon(widget.iconData,
+                            size: 16, color: AppTheme.accent)
+                        : Text(
+                            widget.icon,
+                            style: GoogleFonts.jetBrainsMono(
+                              fontSize: 12,
+                              color: AppTheme.accent,
+                            ),
+                          ),
                   ),
                 ),
                 const SizedBox(width: 14),
