@@ -5,7 +5,6 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common_widgets.dart';
-import 'package:visibility_detector/visibility_detector.dart';
 
 // ─── SKILLS ───────────────────────────────────────────────────────────────────
 class SkillsSection extends StatelessWidget {
@@ -18,7 +17,8 @@ class SkillsSection extends StatelessWidget {
 
     return Container(
       color: AppTheme.bg2,
-      padding: EdgeInsets.symmetric(horizontal: w * 0.06, vertical: 100),
+      padding: EdgeInsets.symmetric(
+          horizontal: w * 0.06, vertical: AppTheme.sectionV(w)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -26,29 +26,52 @@ class SkillsSection extends StatelessWidget {
               .animate()
               .fadeIn()
               .slideY(begin: 0.3, end: 0),
-          const SizedBox(height: 40),
-          Wrap(
-            spacing: 16,
-            runSpacing: 16,
-            children: skills.asMap().entries.map((e) {
-              return RevealOnScroll(
-                delay: Duration(milliseconds: e.key * 80),
-                child: SizedBox(
-                  width: _cardWidth(w),
-                  child: _SkillCard(data: e.value),
-                ),
-              );
-            }).toList(),
+          const SizedBox(height: 20),
+          // Legend for the highlighted tags (replaces self-rated % bars).
+          Row(
+            children: [
+              const TechTag(label: 'Flutter', featured: true),
+              const SizedBox(width: 10),
+              Text(
+                '= core stack, used in production daily',
+                style: GoogleFonts.jetBrainsMono(
+                    fontSize: 11, color: AppTheme.textSecondary),
+              ),
+            ],
           ),
+          const SizedBox(height: 28),
+          for (var start = 0; start < skills.length; start += _cols(w)) ...[
+            if (start > 0) const SizedBox(height: 16),
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = start;
+                      i < start + _cols(w) && i < skills.length;
+                      i++) ...[
+                    if (i > start) const SizedBox(width: 16),
+                    SizedBox(
+                      width: _cardWidth(w),
+                      child: RevealOnScroll(
+                        delay: Duration(milliseconds: (i - start) * 80),
+                        child: _SkillCard(data: skills[i]),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );
   }
 
+  int _cols(double w) => w > 1100 ? 3 : (w > 700 ? 2 : 1);
+
   double _cardWidth(double w) {
-    if (w > 1100) return (w * 0.88 - 32) / 3;
-    if (w > 700) return (w * 0.88 - 16) / 2;
-    return w * 0.88;
+    final cols = _cols(w);
+    return (w * 0.88 - 16 * (cols - 1)) / cols;
   }
 }
 
@@ -107,10 +130,10 @@ class _SkillCardState extends State<_SkillCard> {
             const SizedBox(height: 12),
             Text(
               widget.data['label'] ?? '',
-              style: GoogleFonts.jetBrainsMono(
-                fontSize: 10,
-                color: AppTheme.accent,
-                letterSpacing: 0.12,
+              style: GoogleFonts.syne(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: AppTheme.textPrimary,
               ),
             ),
             const SizedBox(height: 12),
@@ -124,91 +147,8 @@ class _SkillCardState extends State<_SkillCard> {
                 );
               }).toList(),
             ),
-            if ((widget.data['progress'] as double?) != null) ...[
-              const SizedBox(height: 14),
-              _SkillProgressBar(progress: widget.data['progress'] as double),
-            ],
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _SkillProgressBar extends StatefulWidget {
-  final double progress;
-  const _SkillProgressBar({required this.progress});
-
-  @override
-  State<_SkillProgressBar> createState() => _SkillProgressBarState();
-}
-
-class _SkillProgressBarState extends State<_SkillProgressBar> {
-  bool _visible = false;
-
-  @override
-  Widget build(BuildContext context) {
-    return VisibilityDetector(
-      key: Key('skill_bar_${widget.progress}'),
-      onVisibilityChanged: (info) {
-        if (info.visibleFraction > 0.3 && !_visible) {
-          setState(() => _visible = true);
-        }
-      },
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text('proficiency',
-                  style: GoogleFonts.jetBrainsMono(
-                      fontSize: 8, color: AppTheme.textMuted)),
-              TweenAnimationBuilder<double>(
-                tween: Tween(
-                    begin: 0,
-                    end: _visible ? widget.progress * 100 : 0),
-                duration: const Duration(milliseconds: 1200),
-                curve: Curves.easeOut,
-                builder: (_, val, __) => Text(
-                  '${val.toInt()}%',
-                  style: GoogleFonts.jetBrainsMono(
-                      fontSize: 8, color: AppTheme.accent),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 5),
-          Container(
-            height: 3,
-            decoration: BoxDecoration(
-              color: AppTheme.bg3,
-              borderRadius: BorderRadius.circular(2),
-            ),
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(
-                  begin: 0, end: _visible ? widget.progress : 0),
-              duration: const Duration(milliseconds: 1200),
-              curve: Curves.easeOut,
-              builder: (_, val, __) => FractionallySizedBox(
-                widthFactor: val,
-                alignment: Alignment.centerLeft,
-                child: Container(
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                        colors: [AppTheme.accent, AppTheme.green]),
-                    borderRadius: BorderRadius.circular(2),
-                    boxShadow: [
-                      BoxShadow(
-                          color: AppTheme.accent.withOpacity(0.4),
-                          blurRadius: 6)
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -225,7 +165,8 @@ class ExperienceSection extends StatelessWidget {
 
     return Container(
       color: AppTheme.bg,
-      padding: EdgeInsets.symmetric(horizontal: w * 0.06, vertical: 100),
+      padding: EdgeInsets.symmetric(
+          horizontal: w * 0.06, vertical: AppTheme.sectionV(w)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -234,7 +175,7 @@ class ExperienceSection extends StatelessWidget {
               .animate()
               .fadeIn()
               .slideY(begin: 0.3, end: 0),
-          const SizedBox(height: 40),
+          const SizedBox(height: 32),
           ...exps.asMap().entries.map((e) {
             final isLast = e.key == exps.length - 1;
             return RevealOnScroll(
@@ -269,14 +210,16 @@ class _ExpItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final isCurrent = data['current'] == true;
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    // IntrinsicHeight lets the timeline line stretch to the card's real
+    // height, so consecutive dots are always connected.
+    return IntrinsicHeight(
+      child: Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // Left: dot + vertical line
         SizedBox(
           width: 30,
           child: Column(
-            mainAxisSize: MainAxisSize.min,
             children: [
               Container(
                 width: 14,
@@ -296,10 +239,11 @@ class _ExpItem extends StatelessWidget {
                 ),
               ),
               if (!isLast)
-                Container(
-                  width: 1,
-                  height: 100,
-                  color: AppTheme.border,
+                Expanded(
+                  child: Container(
+                    width: 1,
+                    color: AppTheme.border2,
+                  ),
                 ),
             ],
           ),
@@ -308,11 +252,12 @@ class _ExpItem extends StatelessWidget {
         // Right: card
         Expanded(
           child: Padding(
-            padding: const EdgeInsets.only(bottom: 24),
+            padding: const EdgeInsets.only(bottom: 20),
             child: _ExpCard(data: data),
           ),
         ),
       ],
+      ),
     );
   }
 }
@@ -401,8 +346,8 @@ class _ExpCardState extends State<_ExpCard> {
                     '${widget.data['company']}'
                     '${widget.data['location'] != '' ? ' · ${widget.data['location']}' : ''}',
                     style: GoogleFonts.jetBrainsMono(
-                      fontSize: 11,
-                      color: AppTheme.textMuted,
+                      fontSize: 12,
+                      color: AppTheme.textSecondary,
                     ),
                   ),
                 ),
@@ -423,16 +368,7 @@ class _ExpCardState extends State<_ExpCard> {
                         style: TextStyle(fontSize: 9, color: AppTheme.accent),
                       ),
                     ),
-                    Expanded(
-                      child: Text(
-                        p,
-                        style: GoogleFonts.syne(
-                          fontSize: 13,
-                          color: AppTheme.textSecondary,
-                          height: 1.6,
-                        ),
-                      ),
-                    ),
+                    Expanded(child: _highlightMetrics(p)),
                   ],
                 ),
               ),
@@ -455,8 +391,8 @@ class _ExpCardState extends State<_ExpCard> {
                       child: Text(
                         t,
                         style: GoogleFonts.jetBrainsMono(
-                          fontSize: 9,
-                          color: AppTheme.textMuted,
+                          fontSize: 10,
+                          color: AppTheme.textSecondary,
                         ),
                       ),
                     ),
@@ -467,6 +403,36 @@ class _ExpCardState extends State<_ExpCard> {
         ),
       ),
     );
+  }
+
+  // Numbers like "50,000+", "4.4★", "6 months" and "Zero critical" are the
+  // most persuasive part of each bullet, so render them bold and bright.
+  static final _metric = RegExp(
+      // A bare number (e.g. "Sections 3 & 5") isn't a metric: require a
+      // "+", "★" or a unit after it.
+      r'(\d[\d,.]*(\+|★|\s(months?|years?|live apps|native Android apps|additional live apps))|Zero critical)');
+
+  Widget _highlightMetrics(String text) {
+    final base = GoogleFonts.syne(
+      fontSize: 13.5,
+      color: AppTheme.textSecondary,
+      height: 1.6,
+    );
+    final bold = base.copyWith(
+      color: AppTheme.textPrimary,
+      fontWeight: FontWeight.w700,
+    );
+    final spans = <TextSpan>[];
+    var last = 0;
+    for (final m in _metric.allMatches(text)) {
+      if (m.start > last) {
+        spans.add(TextSpan(text: text.substring(last, m.start)));
+      }
+      spans.add(TextSpan(text: m.group(0), style: bold));
+      last = m.end;
+    }
+    if (last < text.length) spans.add(TextSpan(text: text.substring(last)));
+    return Text.rich(TextSpan(style: base, children: spans));
   }
 }
 
@@ -492,7 +458,8 @@ class AppsSection extends StatelessWidget {
 
     return Container(
       color: AppTheme.bg2,
-      padding: EdgeInsets.symmetric(horizontal: w * 0.06, vertical: 100),
+      padding: EdgeInsets.symmetric(
+          horizontal: w * 0.06, vertical: AppTheme.sectionV(w)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -501,7 +468,7 @@ class AppsSection extends StatelessWidget {
               .animate()
               .fadeIn()
               .slideY(begin: 0.3, end: 0),
-          const SizedBox(height: 40),
+          const SizedBox(height: 32),
           // Rows instead of a Wrap so every card in a row gets the same
           // height and the footers line up.
           for (var start = 0; start < apps.length; start += _cols(w)) ...[
@@ -868,7 +835,8 @@ class EducationSection extends StatelessWidget {
     final w = MediaQuery.of(context).size.width;
     return Container(
       color: AppTheme.bg,
-      padding: EdgeInsets.symmetric(horizontal: w * 0.06, vertical: 100),
+      padding: EdgeInsets.symmetric(
+          horizontal: w * 0.06, vertical: AppTheme.sectionV(w)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -877,7 +845,7 @@ class EducationSection extends StatelessWidget {
               .animate()
               .fadeIn()
               .slideY(begin: 0.3, end: 0),
-          const SizedBox(height: 40),
+          const SizedBox(height: 32),
           Wrap(
             spacing: 16,
             runSpacing: 16,
@@ -977,7 +945,8 @@ class ContactSection extends StatelessWidget {
 
     return Container(
       color: AppTheme.bg2,
-      padding: EdgeInsets.symmetric(horizontal: w * 0.06, vertical: 100),
+      padding: EdgeInsets.symmetric(
+          horizontal: w * 0.06, vertical: AppTheme.sectionV(w)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -1159,7 +1128,8 @@ class ProcessSection extends StatelessWidget {
 
     return Container(
       color: AppTheme.bg2,
-      padding: EdgeInsets.symmetric(horizontal: w * 0.06, vertical: 100),
+      padding: EdgeInsets.symmetric(
+          horizontal: w * 0.06, vertical: AppTheme.sectionV(w)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -1167,7 +1137,7 @@ class ProcessSection extends StatelessWidget {
           RevealOnScroll(
             child: const SectionHeader(number: '→', title: 'How I Build'),
           ),
-          const SizedBox(height: 48),
+          const SizedBox(height: 32),
           if (isMobile)
             Column(
               children: steps.asMap().entries.map((e) {
@@ -1394,7 +1364,8 @@ class _PhoneShowcaseSectionState extends State<PhoneShowcaseSection>
 
     return Container(
       color: AppTheme.bg,
-      padding: EdgeInsets.symmetric(horizontal: w * 0.06, vertical: 80),
+      padding: EdgeInsets.symmetric(
+          horizontal: w * 0.06, vertical: AppTheme.sectionV(w) - 12),
       child: isMobile
           ? Column(mainAxisSize: MainAxisSize.min, children: [
               _buildLabel(),

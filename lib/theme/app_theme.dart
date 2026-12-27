@@ -25,6 +25,10 @@ class AppTheme {
   static const border = Color(0x1A00D4FF);
   static const border2 = Color(0x4000D4FF);
 
+  /// Vertical padding for full-width page sections. Kept tight so the page
+  /// doesn't feel empty between sections (was a flat 100).
+  static double sectionV(double screenWidth) => screenWidth < 700 ? 48 : 68;
+
   // Text styles
   static TextStyle get mono => GoogleFonts.jetBrainsMono();
   static TextStyle get display => GoogleFonts.syne();
@@ -62,42 +66,36 @@ class AppData {
       'label': 'Mobile',
       'tags': ['Flutter', 'Dart', 'Android Native', 'Kotlin', 'Java', 'Android TV', 'Flutter Web'],
       'featured': ['Flutter', 'Dart', 'Kotlin'],
-      'progress': 0.95,
     },
     {
       'icon': '⚡',
       'label': 'State Management',
       'tags': ['BLoC', 'Riverpod', 'Provider', 'GetX', 'setState', 'Clean Architecture', 'MVVM'],
       'featured': ['BLoC', 'Riverpod', 'Clean Architecture'],
-      'progress': 0.90,
     },
     {
       'icon': '🔗',
       'label': 'Backend & APIs',
       'tags': ['REST APIs', 'Firebase FCM', 'Firestore', 'Firebase Auth', 'GraphQL', 'Dio', 'Sinch SDK'],
       'featured': ['REST APIs', 'Firestore'],
-      'progress': 0.85,
     },
     {
       'icon': '💳',
       'label': 'Payments',
       'tags': ['RazorPay', 'Paytm', 'Stripe', 'PayPal'],
       'featured': ['RazorPay'],
-      'progress': 0.88,
     },
     {
       'icon': '🛠',
       'label': 'DevTools & CI/CD',
       'tags': ['Android Studio', 'VS Code', 'Git', 'Bitbucket', 'Jira', 'CI/CD', 'Play Console'],
       'featured': ['Git', 'CI/CD'],
-      'progress': 0.85,
     },
     {
       'icon': '🧪',
       'label': 'Testing & Methods',
       'tags': ['Unit Testing', 'Widget Testing', 'Integration Testing', 'Null Safety', 'Agile/Scrum', 'Platform Channels'],
       'featured': ['Agile/Scrum'],
-      'progress': 0.80,
     },
   ];
 
