@@ -2,6 +2,8 @@
 
 A production-ready Flutter Web portfolio website with matrix rain animation, photo orbit, and full resume content.
 
+**🌐 Live site: [cipherabhi.com/portfolio-abhimanyu-mobile](https://cipherabhi.com/portfolio-abhimanyu-mobile/)**
+
 ## 🚀 Quick Start
 
 ### Prerequisites
@@ -27,7 +29,6 @@ flutter run -d chrome
 flutter build web --release
 
 # Output is in: build/web/
-# Drag the build/web/ folder to netlify.com/drop to deploy instantly
 ```
 
 ## 📁 Project Structure
@@ -89,11 +90,13 @@ All your personal data is in one place:
 | `visibility_detector` | Scroll-triggered animations |
 | `font_awesome_flutter` | Icons |
 
-## 🌐 Deploy to Netlify (Free)
+## 🌐 Deployment
 
-```bash
-flutter build web --release
-# Go to netlify.com/drop
-# Drag the build/web/ folder
-# Done — live in 60 seconds!
-```
+Every push to `master` deploys automatically via GitHub Actions
+(`.github/workflows/deploy.yml`): it runs `flutter build web --release` and
+publishes `build/web/` to GitHub Pages, served at
+**https://cipherabhi.com/portfolio-abhimanyu-mobile/**. A deploy takes about
+3–4 minutes.
+
+Link-preview tags in `web/index.html` (`og:url`, `og:image`) use that absolute
+URL, so update them if the domain or path ever changes.
