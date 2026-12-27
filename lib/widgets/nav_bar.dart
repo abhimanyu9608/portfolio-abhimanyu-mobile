@@ -23,7 +23,19 @@ class _NavBarState extends State<NavBar> {
   bool _hireHovered = false;
   bool _ghHovered = false;
 
-  final _navItems = ['skills', 'experience', 'apps', 'education', 'contact'];
+  /// Must match the order of `sectionKeys` passed in by HomeScreen.
+  static const navItems = [
+    'showcase',
+    'process',
+    'skills',
+    'experience',
+    'apps',
+    'education',
+    'contact',
+  ];
+
+  /// Below this width the inline links don't fit; show a menu instead.
+  static const _inlineLinksMinWidth = 1180.0;
 
   void _scrollTo(int index) {
     final key = widget.sectionKeys[index];
@@ -43,7 +55,7 @@ class _NavBarState extends State<NavBar> {
         decoration: const BoxDecoration(
           border: Border(bottom: BorderSide(color: AppTheme.border)),
         ),
-        padding: const EdgeInsets.symmetric(horizontal: 40),
+        padding: EdgeInsets.symmetric(horizontal: w < 600 ? 16 : 40),
         child: Row(
           children: [
             // Logo
@@ -58,15 +70,17 @@ class _NavBarState extends State<NavBar> {
             ),
             const Spacer(),
 
-            // Nav links
-            if (w > 700)
-              ..._navItems.asMap().entries.map((e) {
+            // Nav links (inline on wide screens, menu otherwise)
+            if (w >= _inlineLinksMinWidth)
+              ...navItems.asMap().entries.map((e) {
                 return _NavLink(
                   label: e.value,
                   active: widget.activeIndex == e.key,
                   onTap: () => _scrollTo(e.key),
                 );
-              }),
+              })
+            else
+              _buildMenu(),
 
             const SizedBox(width: 16),
 
@@ -141,6 +155,48 @@ class _NavBarState extends State<NavBar> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMenu() {
+    final active = widget.activeIndex;
+    return PopupMenuButton<int>(
+      tooltip: 'Sections',
+      offset: const Offset(0, 48),
+      color: AppTheme.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(8),
+        side: const BorderSide(color: AppTheme.border2),
+      ),
+      onSelected: _scrollTo,
+      itemBuilder: (_) => [
+        for (var i = 0; i < navItems.length; i++)
+          PopupMenuItem<int>(
+            value: i,
+            height: 40,
+            child: Text(
+              '${i == active ? '▸' : ' '} ${navItems[i]}',
+              style: GoogleFonts.jetBrainsMono(
+                fontSize: 12,
+                color: i == active ? AppTheme.accent : AppTheme.textSecondary,
+              ),
+            ),
+          ),
+      ],
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(4),
+          border: Border.all(color: AppTheme.border),
+        ),
+        child: Text(
+          active >= 0 ? '≡ ${navItems[active]}' : '≡ menu',
+          style: GoogleFonts.jetBrainsMono(
+            fontSize: 11,
+            color: active >= 0 ? AppTheme.accent : AppTheme.textSecondary,
+          ),
         ),
       ),
     );

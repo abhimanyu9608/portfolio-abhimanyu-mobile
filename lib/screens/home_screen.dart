@@ -16,11 +16,24 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final _scrollCtrl = ScrollController();
+  // One key per nav item, in the same order as NavBar.navItems.
+  final _showcaseKey = GlobalKey();
+  final _processKey = GlobalKey();
   final _skillsKey = GlobalKey();
   final _expKey = GlobalKey();
   final _appsKey = GlobalKey();
   final _eduKey = GlobalKey();
   final _contactKey = GlobalKey();
+
+  late final List<GlobalKey> _sectionKeys = [
+    _showcaseKey,
+    _processKey,
+    _skillsKey,
+    _expKey,
+    _appsKey,
+    _eduKey,
+    _contactKey,
+  ];
 
   double _scrollProgress = 0.0;
   int _activeNavIndex = -1;
@@ -42,7 +55,13 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   int _computeActiveSection() {
-    final keys = [_skillsKey, _expKey, _appsKey, _eduKey, _contactKey];
+    final keys = _sectionKeys;
+    // The last section is too short to ever reach the top of the screen,
+    // so treat "scrolled to the bottom" as being in it.
+    final pos = _scrollCtrl.position;
+    if (pos.maxScrollExtent > 0 && pos.pixels >= pos.maxScrollExtent - 4) {
+      return keys.length - 1;
+    }
     int active = -1;
     for (int i = 0; i < keys.length; i++) {
       final ctx = keys[i].currentContext;
@@ -97,13 +116,7 @@ class _HomeScreenState extends State<HomeScreen> {
             children: [
               NavBar(
                 scrollController: _scrollCtrl,
-                sectionKeys: [
-                  _skillsKey,
-                  _expKey,
-                  _appsKey,
-                  _eduKey,
-                  _contactKey
-                ],
+                sectionKeys: _sectionKeys,
                 activeIndex: _activeNavIndex,
               ),
               Expanded(
@@ -113,8 +126,11 @@ class _HomeScreenState extends State<HomeScreen> {
                     children: [
                       const HeroSection(),
                       const CodeMarquee(),
-                      const PhoneShowcaseSection(),
-                      const ProcessSection(),
+                      Container(
+                          key: _showcaseKey,
+                          child: const PhoneShowcaseSection()),
+                      Container(
+                          key: _processKey, child: const ProcessSection()),
                       Container(key: _skillsKey, child: const SkillsSection()),
                       Container(key: _expKey, child: const ExperienceSection()),
                       Container(key: _appsKey, child: const AppsSection()),

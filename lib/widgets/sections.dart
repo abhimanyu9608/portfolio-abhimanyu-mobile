@@ -1,5 +1,6 @@
 ﻿import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -993,11 +994,13 @@ class ContactSection extends StatelessWidget {
           icon: '\u2709',
           label: 'abhik9608@gmail.com',
           url: 'mailto:abhik9608@gmail.com',
+          copyValue: 'abhik9608@gmail.com',
         ).animate(delay: 300.ms).fadeIn().slideX(begin: -0.1, end: 0),
         _ContactLink(
           icon: '\u260e',
           label: '+91 8766389395',
           url: 'tel:+918766389395',
+          copyValue: '+91 8766389395',
         ).animate(delay: 380.ms).fadeIn().slideX(begin: -0.1, end: 0),
         _ContactLink(
           icon: 'in',
@@ -1106,10 +1109,15 @@ class ContactSection extends StatelessWidget {
 
 class _ContactLink extends StatefulWidget {
   final String icon, label, url;
+
+  /// When set, shows a "copy" button that puts this value on the clipboard
+  /// (for visitors without a mail/phone app set up).
+  final String? copyValue;
   const _ContactLink({
     required this.icon,
     required this.label,
     required this.url,
+    this.copyValue,
   });
 
   @override
@@ -1737,7 +1745,58 @@ class _ContactLinkState extends State<_ContactLink> {
                     ),
                   ),
                 ),
+                if (widget.copyValue != null) _buildCopyButton(),
               ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  bool _copied = false;
+  Timer? _copiedTimer;
+
+  @override
+  void dispose() {
+    _copiedTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _copy() async {
+    await Clipboard.setData(ClipboardData(text: widget.copyValue!));
+    if (!mounted) return;
+    setState(() => _copied = true);
+    _copiedTimer?.cancel();
+    _copiedTimer = Timer(const Duration(seconds: 2), () {
+      if (mounted) setState(() => _copied = false);
+    });
+  }
+
+  Widget _buildCopyButton() {
+    // Its own GestureDetector wins the tap, so copying doesn't also open
+    // the mailto:/tel: link of the surrounding row.
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
+        onTap: _copy,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            color: _copied ? AppTheme.greenDim : AppTheme.bg3,
+            borderRadius: BorderRadius.circular(4),
+            border: Border.all(
+              color: _copied
+                  ? AppTheme.green.withOpacity(0.4)
+                  : AppTheme.border2,
+            ),
+          ),
+          child: Text(
+            _copied ? '✓ copied' : 'copy',
+            style: GoogleFonts.jetBrainsMono(
+              fontSize: 10,
+              color: _copied ? AppTheme.green : AppTheme.accent,
             ),
           ),
         ),
