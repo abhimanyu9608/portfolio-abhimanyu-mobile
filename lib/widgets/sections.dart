@@ -918,8 +918,8 @@ class _EduCardState extends State<_EduCard> {
             Text(
               widget.data['school'] ?? '',
               style: GoogleFonts.jetBrainsMono(
-                fontSize: 11,
-                color: AppTheme.textMuted,
+                fontSize: 12,
+                color: AppTheme.textSecondary,
               ),
             ),
             const SizedBox(height: 10),
