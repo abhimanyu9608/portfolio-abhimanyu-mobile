@@ -2,7 +2,7 @@
 
 A production-ready Flutter Web portfolio website with matrix rain animation, photo orbit, and full resume content.
 
-**🌐 Live site: [cipherabhi.com/portfolio-abhimanyu-mobile](https://cipherabhi.com/portfolio-abhimanyu-mobile/)**
+**🌐 Live site: [cipherabhi.com](https://cipherabhi.com/)**
 
 ## 🚀 Quick Start
 
@@ -93,10 +93,18 @@ All your personal data is in one place:
 ## 🌐 Deployment
 
 Every push to `master` deploys automatically via GitHub Actions
-(`.github/workflows/deploy.yml`): it runs `flutter build web --release` and
-publishes `build/web/` to GitHub Pages, served at
-**https://cipherabhi.com/portfolio-abhimanyu-mobile/**. A deploy takes about
-3–4 minutes.
+(`.github/workflows/deploy.yml`). A deploy takes about 3–4 minutes.
 
-Link-preview tags in `web/index.html` (`og:url`, `og:image`) use that absolute
-URL, so update them if the domain or path ever changes.
+- **With the `USER_SITE_TOKEN` secret set** the site is built for
+  **https://cipherabhi.com/** and pushed into the `abhimanyu9608.github.io`
+  repo, which owns the domain (its `CNAME`, `ads.txt` and `README.md` are
+  kept). The old `/portfolio-abhimanyu-mobile/` URL redirects to the root.
+- **Without it** the site is served at
+  https://cipherabhi.com/portfolio-abhimanyu-mobile/ from this repo.
+
+`USER_SITE_TOKEN` is a fine-grained GitHub token with access to only the
+`abhimanyu9608.github.io` repo and **Contents: Read and write**, saved under
+this repo's *Settings → Secrets and variables → Actions*.
+
+Link-preview tags in `web/index.html` use a `__SITE_URL__` placeholder that
+the workflow fills in with the right absolute URL for each mode.

@@ -1,5 +1,21 @@
 name: Deploy Flutter Web to GitHub Pages
 
+# Two modes, picked automatically:
+#
+# 1. USER_SITE_TOKEN secret set  -> "root" mode
+#    The site is built for https://cipherabhi.com/ and pushed into the
+#    abhimanyu9608.github.io repo (which owns the cipherabhi.com domain).
+#    That repo's CNAME, ads.txt and README.md are kept. This repo's own Pages
+#    then only serves a redirect, so old /portfolio-abhimanyu-mobile/ links
+#    land on the root.
+#
+# 2. No token -> "subpath" mode (the original behaviour)
+#    The site is built for /portfolio-abhimanyu-mobile/ and served from this
+#    repo's Pages.
+#
+# Other sites on the domain (cipherabhi.com/baharjaaun/, /super-cipher/) are
+# separate repos and are unaffected by either mode.
+
 on:
   push:
     branches: [ master ]
@@ -14,12 +30,30 @@ concurrency:
   group: "pages"
   cancel-in-progress: false
 
+env:
+  USER_SITE_REPO: abhimanyu9608/abhimanyu9608.github.io
+  USER_SITE_BRANCH: main
+  ROOT_URL: https://cipherabhi.com/
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      USER_SITE_TOKEN: ${{ secrets.USER_SITE_TOKEN }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Pick deploy mode
+        id: mode
+        run: |
+          if [ -n "$USER_SITE_TOKEN" ]; then
+            echo "mode=root" >> "$GITHUB_OUTPUT"
+            echo "Deploying to the cipherabhi.com root"
+          else
+            echo "mode=subpath" >> "$GITHUB_OUTPUT"
+            echo "USER_SITE_TOKEN not set: deploying to /${{ github.event.repository.name }}/"
+          fi
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -31,13 +65,75 @@ jobs:
       - name: Get dependencies
         run: flutter pub get
 
-      - name: Build web
-        run: flutter build web --release --base-href "/${{ github.event.repository.name }}/"
+      # ── Subpath mode ──────────────────────────────────────────────────────
+      - name: Build web (subpath)
+        if: steps.mode.outputs.mode == 'subpath'
+        run: |
+          flutter build web --release --base-href "/${{ github.event.repository.name }}/"
+          sed -i "s|__SITE_URL__|${ROOT_URL}${{ github.event.repository.name }}/|g" build/web/index.html
+          mkdir -p pages && cp -r build/web/. pages/
+
+      # ── Root mode ─────────────────────────────────────────────────────────
+      - name: Build web (root)
+        if: steps.mode.outputs.mode == 'root'
+        run: |
+          flutter build web --release --base-href "/"
+          sed -i "s|__SITE_URL__|${ROOT_URL}|g" build/web/index.html
+
+      - name: Checkout user site repo
+        if: steps.mode.outputs.mode == 'root'
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.USER_SITE_REPO }}
+          ref: ${{ env.USER_SITE_BRANCH }}
+          token: ${{ secrets.USER_SITE_TOKEN }}
+          path: user-site
+
+      - name: Publish to user site repo
+        if: steps.mode.outputs.mode == 'root'
+        working-directory: user-site
+        run: |
+          # Replace the old site with the new build, keeping only the files
+          # that belong to the domain itself.
+          find . -mindepth 1 -maxdepth 1 \
+            ! -name .git ! -name CNAME ! -name ads.txt ! -name README.md \
+            -exec rm -rf {} +
+          cp -r ../build/web/. .
+          # Serve files as-is (no Jekyll processing of the Flutter build).
+          touch .nojekyll
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes to publish"
+          else
+            git commit -m "Deploy portfolio from ${{ github.repository }}@${GITHUB_SHA::7}"
+            git push
+          fi
+
+      - name: Build redirect for the old URL
+        if: steps.mode.outputs.mode == 'root'
+        run: |
+          mkdir -p pages
+          for f in index.html 404.html; do
+            cat > "pages/$f" <<EOF
+          <!doctype html>
+          <html><head><meta charset="utf-8">
+          <title>Moved to cipherabhi.com</title>
+          <link rel="canonical" href="${ROOT_URL}">
+          <meta http-equiv="refresh" content="0; url=${ROOT_URL}">
+          <script>location.replace("${ROOT_URL}" + location.hash);</script>
+          </head><body>
+          <p>This site moved to <a href="${ROOT_URL}">cipherabhi.com</a>.</p>
+          </body></html>
+          EOF
+          done
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: build/web
+          path: pages
 
   deploy:
     environment:
